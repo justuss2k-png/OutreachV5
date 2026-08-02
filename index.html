@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Outreach Structure Tool</title>
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --card: #17171a;
+    --card-2: #1d1d20;
+    --card-border: #262629;
+    --accent-start: #ff5e3a;
+    --accent-end: #e63946;
+    --text: #f2f2f0;
+    --text-dim: #9a9a9e;
+    --text-faint: #6b6b70;
+    --green: #4dd9a8;
+    --blue: #6ea8fe;
+    --yellow: #ffcf5c;
+    --red: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    padding: 20px 16px 80px;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 800;
+    margin: 4px 0 4px;
+  }
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .sync-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--text-faint);
+    margin-bottom: 16px;
+  }
+  .sync-status .dot2 {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--text-faint);
+  }
+  .sync-status.live .dot2 { background: var(--green); }
+  .sync-status.offline .dot2 { background: var(--red); }
+  .summary {
+    background: linear-gradient(135deg, #241512, #1a1210);
+    border: 1px solid #3a2420;
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+  }
+  .summary-title {
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 8px;
+  }
+  .summary-line {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .summary-line b { color: var(--accent-start); }
+
+  .today-panel {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 14px 14px 6px;
+    margin-bottom: 16px;
+  }
+  .today-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .today-title {
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+  .today-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .today-nav button {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: 15px;
+    padding: 2px 6px;
+    cursor: pointer;
+  }
+  .today-nav button:disabled {
+    color: var(--text-faint);
+    opacity: 0.35;
+    cursor: default;
+  }
+  .today-label {
+    font-size: 11.5px;
+    color: var(--text-dim);
+    min-width: 64px;
+    text-align: center;
+  }
+  .today-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .today-stat {
+    background: #111113;
+    border-radius: 12px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .today-stat .num {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .today-stat .lbl {
+    font-size: 10.5px;
+    color: var(--text-faint);
+    margin-top: 3px;
+    line-height: 1.25;
+  }
+  .today-stat.total .num { color: var(--accent-start); }
+  .today-empty {
+    padding: 10px 4px 14px;
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 12.5px;
+  }
+  .today-feed-toggle {
+    text-align: center;
+    padding: 8px 0 10px;
+    font-size: 12px;
+    color: var(--text-faint);
+    cursor: pointer;
+    border-top: 1px solid var(--card-border);
+    margin-top: 4px;
+  }
+  .today-feed {
+    display: none;
+    padding: 2px 2px 12px;
+  }
+  .today-feed.open { display: block; }
+  .today-feed-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-dim);
+    padding: 6px 4px;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .today-feed-item:last-child { border-bottom: none; }
+  .today-feed-item .t { color: var(--text-faint); }
+
+  .add-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+    border: none;
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 22px;
+    cursor: pointer;
+  }
+
+  .section {
+    margin-bottom: 22px;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 4px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .section-header .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+  }
+  .dot.orange { background: var(--accent-start); }
+  .dot.green { background: var(--green); }
+  .dot.blue { background: var(--blue); }
+  .dot.grey { background: #4a4a4e; }
+  .dot.yellow { background: var(--yellow); }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    flex: 1;
+  }
+  .section-count {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--accent-start);
+  }
+  .chevron {
+    color: var(--text-faint);
+    font-size: 13px;
+    transition: transform 0.2s;
+  }
+  .chevron.open { transform: rotate(90deg); }
+
+  .section-body {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 4px;
+  }
+  .section-body.collapsed { display: none; }
+  .empty-note {
+    padding: 18px;
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 13px;
+  }
+
+  .lead {
+    padding: 14px 14px;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .lead:last-child { border-bottom: none; }
+
+  .lead-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .lead-handle {
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .lead-meta {
+    font-size: 11.5px;
+    color: var(--text-faint);
+    margin-top: 2px;
+  }
+  .turn-badge {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    white-space: nowrap;
+    text-transform: uppercase;
+  }
+  .turn-badge.jou {
+    background: #3a2015;
+    color: var(--accent-start);
+  }
+  .turn-badge.hen {
+    background: #142a2a;
+    color: var(--green);
+  }
+
+  .lead-note {
+    font-size: 13px;
+    color: var(--text-dim);
+    background: #111113;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+  }
+
+  .lead-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .lead-btn {
+    flex: 1;
+    min-width: 120px;
+    padding: 10px 8px;
+    border-radius: 10px;
+    background: #222225;
+    border: 1px solid #303034;
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+  .lead-btn.primary {
+    background: #241a10;
+    border-color: #4a3418;
+    color: var(--yellow);
+  }
+  .lead-btn.success {
+    background: #10241c;
+    border-color: #1a4a34;
+    color: var(--green);
+  }
+  .lead-btn.danger {
+    background: #241012;
+    border-color: #4a1a20;
+    color: var(--red);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #262629;
+    color: var(--text);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 1000;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--card-2);
+    border: 1px solid var(--card-border);
+    border-radius: 20px 20px 0 0;
+    padding: 20px 18px 28px;
+    width: 100%;
+    max-width: 480px;
+  }
+  .modal h3 { margin: 0 0 14px; font-size: 17px; }
+  .modal label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin: 12px 0 6px;
+  }
+  .modal input, .modal select {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    background: #111113;
+    border: 1px solid var(--card-border);
+    color: var(--text);
+    font-size: 15px;
+  }
+  .modal-btns {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .modal-btns button {
+    flex: 1;
+    padding: 13px;
+    border-radius: 12px;
+    border: none;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .modal-btns .cancel {
+    background: #2a2a2e;
+    color: var(--text);
+  }
+  .modal-btns .confirm {
+    background: linear-gradient(135deg, var(--accent-start), var(--accent-end));
+    color: white;
+  }
+  .search-input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 15px;
+    margin: 10px 0 16px;
+  }
+  .search-input::placeholder { color: var(--text-faint); }
+</style>
+</head>
+<body>
+
+<h1>Outreach Structure Tool</h1>
+<div class="subtitle">In gesprek eerst. Alles wat kan wachten, wacht ook echt.</div>
+<div class="sync-status" id="syncStatus"><span class="dot2"></span><span id="syncStatusText">Verbinden...</span></div>
+
+<div class="today-panel">
+  <div class="today-header">
+    <div class="today-title">Activiteit</div>
+    <div class="today-nav">
+      <button id="dayPrev">‹</button>
+      <div class="today-label" id="dayLabel">Vandaag</div>
+      <button id="dayNext" disabled>›</button>
+    </div>
+  </div>
+  <div class="today-grid" id="todayGrid"></div>
+  <div class="today-feed-toggle" id="feedToggle">Details tonen ›</div>
+  <div class="today-feed" id="todayFeed"></div>
+</div>
+
+<div class="summary" id="summary"></div>
+
+<button class="add-btn" id="addBtn">+ Nieuw contact toevoegen</button>
+
+<input type="text" id="searchInput" class="search-input" placeholder="Zoek op @handle in wachtlijst...">
+
+<div id="sections"></div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>Nieuw contact</h3>
+    <label>Instagram handle</label>
+    <input type="text" id="newHandle" placeholder="@gebruikersnaam">
+    <label>Bron</label>
+    <select id="newSource">
+      <option>Follow</option>
+      <option>Reel-like</option>
+      <option>DM</option>
+      <option>Story</option>
+    </select>
+    <div class="modal-btns">
+      <button class="cancel" id="cancelBtn">Annuleren</button>
+      <button class="confirm" id="confirmBtn">Toevoegen</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAvjysNYgiIr6u-anoSqDlGRiin8dLLGlM",
+  authDomain: "outreachstructurev2.firebaseapp.com",
+  databaseURL: "https://outreachstructurev2-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "outreachstructurev2",
+  storageBucket: "outreachstructurev2.firebasestorage.app",
+  messagingSenderId: "804359657828",
+  appId: "1:804359657828:web:eb06a93ff165c154d30271"
+};
+firebase.initializeApp(firebaseConfig);
+const dbRef = firebase.database().ref('outreach-data');
+const connectedRef = firebase.database().ref('.info/connected');
+
+const STORAGE_KEY = 'outreach-structure-v2';
+const HOUR = 3600000;
+
+let leads = [];
+let activityLog = [];
+let dayOffset = 0; // 0 = vandaag, 1 = gisteren, etc.
+let feedOpen = false;
+let applyingRemoteUpdate = false;
+let searchQuery = '';
+let openSections = {
+  gesprek: true,
+  call: false,
+  klaar: true,
+  ongelezen: false,
+  archief: false
+};
+
+function nowTs() { return Date.now(); }
+
+// Migratie: vult ontbrekende velden (read/readAt) aan op bestaande leads, zonder data te verliezen
+function migrateLeads(arr) {
+  return (arr || []).map(l => ({
+    read: false,
+    readAt: null,
+    ...l
+  }));
+}
+
+function setSyncStatus(state) {
+  const el = document.getElementById('syncStatus');
+  const txt = document.getElementById('syncStatusText');
+  el.className = 'sync-status ' + state;
+  if (state === 'live') txt.textContent = 'Live gesynchroniseerd';
+  else if (state === 'offline') txt.textContent = 'Geen verbinding — lokaal opgeslagen';
+  else txt.textContent = 'Verbinden...';
+}
+
+function applyRemoteData(data) {
+  if (!data) return;
+  applyingRemoteUpdate = true;
+  leads = migrateLeads(data.leads);
+  openSections = data.openSections || openSections;
+  activityLog = data.activityLog || [];
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ leads, openSections, activityLog }));
+  } catch (e) {}
+  render();
+  applyingRemoteUpdate = false;
+}
+
+function initFirebaseSync() {
+  connectedRef.on('value', (snap) => {
+    if (snap.val() === true) setSyncStatus('live');
+    else setSyncStatus('offline');
+  });
+
+  dbRef.once('value').then((snapshot) => {
+    if (!snapshot.exists()) {
+      // Nog geen gedeelde data: seed de database met wat lokaal al staat
+      dbRef.set({ leads, openSections, activityLog });
+    }
+    // Live luisteren naar wijzigingen (van jezelf of de ander)
+    dbRef.on('value', (snap) => {
+      applyRemoteData(snap.val());
+    });
+  }).catch(() => {
+    setSyncStatus('offline');
+  });
+
+  // Mobiele browsers pauzeren de live-verbinding op de achtergrond (tab op slot/
+  // app naar achtergrond). Forceer daarom een verse ophaal + reconnect zodra het
+  // scherm weer actief wordt, zodat data niet "vertraagd" aanvoelt.
+  const forceRefresh = () => {
+    try { firebase.database().goOnline(); } catch (e) {}
+    dbRef.once('value').then((snap) => applyRemoteData(snap.val())).catch(() => {});
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') forceRefresh();
+  });
+  window.addEventListener('focus', forceRefresh);
+  window.addEventListener('pageshow', forceRefresh);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      leads = migrateLeads(parsed.leads);
+      openSections = parsed.openSections || openSections;
+      activityLog = parsed.activityLog || [];
+      return;
+    }
+  } catch (e) {}
+  leads = [];
+  activityLog = [];
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ leads, openSections, activityLog }));
+  } catch (e) {
+    showToast('Opslaan mislukt');
+  }
+  if (!applyingRemoteUpdate) {
+    dbRef.set({ leads, openSections, activityLog }).catch(() => {
+      showToast('Sync mislukt — check internet');
+    });
+  }
+}
+
+// Log een actie. type: 'outreach_follow' | 'outreach_reel' | 'outreach_dm' | 'outreach_story' | 'followup' | 'call'
+function logEvent(type, handle) {
+  activityLog.push({ ts: nowTs(), type, handle: handle || '' });
+  // opruimen: bewaar max 90 dagen geschiedenis
+  const cutoff = nowTs() - 90 * 24 * HOUR;
+  activityLog = activityLog.filter(e => e.ts >= cutoff);
+}
+
+function sourceToLogType(source) {
+  switch (source) {
+    case 'Follow': return 'outreach_follow';
+    case 'Reel-like': return 'outreach_reel';
+    case 'DM': return 'outreach_dm';
+    case 'Story': return 'outreach_story';
+    default: return 'outreach_follow';
+  }
+}
+
+// Geeft { start, end } timestamps voor de dag op dayOffset dagen terug (0 = vandaag), lokale tijd
+function dayRange(offset) {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - offset);
+  const start = d.getTime();
+  const end = start + 24 * HOUR;
+  return { start, end };
+}
+
+function renderTodayPanel() {
+  const { start, end } = dayRange(dayOffset);
+  const entries = activityLog.filter(e => e.ts >= start && e.ts < end);
+
+  const counts = {
+    outreach_follow: 0,
+    outreach_reel: 0,
+    outreach_dm: 0,
+    outreach_story: 0,
+    followup: 0,
+    call: 0
+  };
+  entries.forEach(e => { if (counts[e.type] !== undefined) counts[e.type]++; });
+  const totalOutreach = counts.outreach_follow + counts.outreach_reel + counts.outreach_dm + counts.outreach_story;
+
+  document.getElementById('dayLabel').textContent =
+    dayOffset === 0 ? 'Vandaag' : dayOffset === 1 ? 'Gisteren' : dayOffset + ' dagen terug';
+  document.getElementById('dayNext').disabled = dayOffset === 0;
+
+  const grid = document.getElementById('todayGrid');
+  grid.innerHTML = `
+    <div class="today-stat total"><div class="num">${totalOutreach}</div><div class="lbl">Nieuwe outreach</div></div>
+    <div class="today-stat"><div class="num">${counts.followup}</div><div class="lbl">Followups</div></div>
+    <div class="today-stat"><div class="num">${counts.call}</div><div class="lbl">Calls geboekt</div></div>
+    <div class="today-stat"><div class="num">${counts.outreach_follow}</div><div class="lbl">Nieuwe follows</div></div>
+    <div class="today-stat"><div class="num">${counts.outreach_reel}</div><div class="lbl">Reel/post likes</div></div>
+    <div class="today-stat"><div class="num">${counts.outreach_dm + counts.outreach_story}</div><div class="lbl">Inbound / poll</div></div>
+  `;
+
+  const feedToggle = document.getElementById('feedToggle');
+  feedToggle.textContent = feedOpen ? 'Details verbergen ˅' : 'Details tonen ›';
+  const feed = document.getElementById('todayFeed');
+  feed.className = 'today-feed' + (feedOpen ? ' open' : '');
+  if (!entries.length) {
+    feed.innerHTML = '<div class="today-empty">Nog geen activiteit gelogd op deze dag.</div>';
+  } else {
+    const labels = {
+      outreach_follow: 'Nieuwe follow outreach',
+      outreach_reel: 'Reel/post-like outreach',
+      outreach_dm: 'Inbound DM',
+      outreach_story: 'Story poll',
+      followup: 'Followup gestuurd',
+      call: 'Call geboekt'
+    };
+    const sorted = entries.slice().sort((a, b) => b.ts - a.ts);
+    feed.innerHTML = sorted.map(e => `
+      <div class="today-feed-item">
+        <span>${labels[e.type] || e.type}${e.handle ? ' · @' + e.handle : ''}</span>
+        <span class="t">${new Date(e.ts).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</span>
+      </div>
+    `).join('');
+  }
+}
+
+// Auto-transition logic: run before every render
+// Regels:
+// - NIET gelezen: na 24u max 1 followup. Daarna geen followup meer (blijft staan, handmatig archiveren).
+// - WEL gelezen: followup 1 na 24u (vanaf moment van lezen), followup 2 na 48u daarna,
+//   optioneel followup 3 na 1 week daarna. Daarna geen followup meer.
+function applyAutoTransitions() {
+  const t = nowTs();
+  leads.forEach(l => {
+    if (l.status === 'in_gesprek' || l.status === 'call_geboekt' || l.status === 'archief') return;
+    if (l.everResponded) {
+      // if ever responded but somehow still in wachten bucket, move to gesprek
+      l.status = 'in_gesprek';
+      return;
+    }
+    const hoursSince = (t - l.lastActivityAt) / HOUR;
+
+    if (!l.read) {
+      // Opener (nog) niet gelezen
+      if ((l.followupCount || 0) >= 1) {
+        l.status = 'ongelezen'; // 1 followup gehad, verder niks meer automatisch
+      } else if (hoursSince >= 24) {
+        l.status = 'klaar';
+      } else {
+        l.status = 'ongelezen';
+      }
+    } else {
+      // Opener wel gelezen
+      const count = l.followupCount || 0;
+      if (count === 0) {
+        const hoursSinceRead = (t - (l.readAt || l.lastActivityAt)) / HOUR;
+        l.status = hoursSinceRead >= 24 ? 'klaar' : 'ongelezen';
+      } else if (count === 1) {
+        l.status = hoursSince >= 48 ? 'klaar' : 'ongelezen';
+      } else if (count === 2) {
+        l.status = hoursSince >= 168 ? 'klaar' : 'ongelezen'; // optionele 3e na 1 week
+      } else {
+        l.status = 'ongelezen'; // klaar mee, handmatig archiveren
+      }
+    }
+  });
+}
+
+function fmtAge(ts) {
+  const h = Math.floor((nowTs() - ts) / HOUR);
+  if (h < 1) return 'net';
+  if (h < 24) return h + 'u geleden';
+  const d = Math.floor(h / 24);
+  return d + 'd geleden';
+}
+
+function renderSummary() {
+  const gesprekWachtOpJou = leads.filter(l => l.status === 'in_gesprek' && l.turn === 'jou').length;
+  const klaarVoorActie = leads.filter(l => l.status === 'klaar').length;
+  const el = document.getElementById('summary');
+  el.innerHTML = `
+    <div class="summary-title">Vandaag te doen</div>
+    <div class="summary-line"><b>${gesprekWachtOpJou}</b> gesprek${gesprekWachtOpJou === 1 ? '' : 'ken'} wachten op jouw reactie &nbsp;·&nbsp; <b>${klaarVoorActie}</b> klaar voor followup</div>
+  `;
+}
+
+function leadCard(l, opts) {
+  const div = document.createElement('div');
+  div.className = 'lead';
+
+  let turnBadge = '';
+  if (l.status === 'in_gesprek') {
+    turnBadge = `<span class="turn-badge ${l.turn === 'jou' ? 'jou' : 'hen'}">${l.turn === 'jou' ? 'wacht op jou' : 'wacht op hen'}</span>`;
+  }
+
+  div.innerHTML = `
+    <div class="lead-top">
+      <div>
+        <div class="lead-handle">@${l.handle}</div>
+        <div class="lead-meta">${l.source} · ${fmtAge(l.lastActivityAt)}${l.followupCount ? ' · ' + l.followupCount + 'e followup' : ''}${(l.status === 'ongelezen' || l.status === 'klaar') ? (l.read ? ' · gelezen' : ' · niet gelezen') : ''}</div>
+      </div>
+      ${turnBadge}
+    </div>
+    ${l.note ? `<div class="lead-note">${l.note}</div>` : ''}
+    <div class="lead-btns">${opts.buttons}</div>
+  `;
+
+  // wire buttons
+  opts.wire(div, l);
+  return div;
+}
+
+function buildSection(key, dotClass, title, count, bodyBuilder) {
+  const wrap = document.createElement('div');
+  wrap.className = 'section';
+
+  const header = document.createElement('div');
+  header.className = 'section-header';
+  header.innerHTML = `
+    <span class="dot ${dotClass}"></span>
+    <span class="section-title">${title}</span>
+    <span class="section-count">${count}</span>
+    <span class="chevron ${openSections[key] ? 'open' : ''}">›</span>
+  `;
+  header.addEventListener('click', () => {
+    openSections[key] = !openSections[key];
+    save();
+    render();
+  });
+
+  const body = document.createElement('div');
+  body.className = 'section-body' + (openSections[key] ? '' : ' collapsed');
+  bodyBuilder(body);
+
+  wrap.appendChild(header);
+  wrap.appendChild(body);
+  return wrap;
+}
+
+function moveTo(l, status, extra = {}) {
+  l.status = status;
+  Object.assign(l, extra);
+  save();
+  render();
+}
+
+function render() {
+  applyAutoTransitions();
+  save();
+  renderSummary();
+  renderTodayPanel();
+
+  const container = document.getElementById('sections');
+  container.innerHTML = '';
+
+  // sort helper: longest silence first
+  const bySilence = (a, b) => a.lastActivityAt - b.lastActivityAt;
+
+  // 1. IN GESPREK
+  const gesprekLeads = leads.filter(l => l.status === 'in_gesprek').sort(bySilence);
+  container.appendChild(buildSection('gesprek', 'orange', 'In gesprek', gesprekLeads.length, (body) => {
+    if (!gesprekLeads.length) {
+      body.innerHTML = '<div class="empty-note">Geen actieve gesprekken.</div>';
+      return;
+    }
+    gesprekLeads.forEach(l => {
+      const card = leadCard(l, {
+        buttons: `
+          <button class="lead-btn" data-a="toggle-turn">Wissel wie aan zet is</button>
+          <button class="lead-btn success" data-a="call">Call geboekt</button>
+          <button class="lead-btn danger" data-a="archive">Naar archief</button>
+        `,
+        wire: (div, lead) => {
+          div.querySelector('[data-a="toggle-turn"]').onclick = () => {
+            lead.turn = lead.turn === 'jou' ? 'hen' : 'jou';
+            save(); render();
+          };
+          div.querySelector('[data-a="call"]').onclick = () => {
+            logEvent('call', lead.handle);
+            moveTo(lead, 'call_geboekt', { lastActivityAt: nowTs() });
+          };
+          div.querySelector('[data-a="archive"]').onclick = () => moveTo(lead, 'archief', { lastActivityAt: nowTs() });
+        }
+      });
+      body.appendChild(card);
+    });
+  }));
+
+  // 2. CALL GEBOEKT (collapsed by default)
+  const callLeads = leads.filter(l => l.status === 'call_geboekt').sort(bySilence);
+  container.appendChild(buildSection('call', 'green', 'Call geboekt', callLeads.length, (body) => {
+    if (!callLeads.length) {
+      body.innerHTML = '<div class="empty-note">Nog geen calls geboekt.</div>';
+      return;
+    }
+    callLeads.forEach(l => {
+      const card = leadCard(l, {
+        buttons: `
+          <button class="lead-btn" data-a="back">Terug naar gesprek</button>
+        `,
+        wire: (div, lead) => {
+          div.querySelector('[data-a="back"]').onclick = () => moveTo(lead, 'in_gesprek', { lastActivityAt: nowTs(), turn: 'hen' });
+        }
+      });
+      body.appendChild(card);
+    });
+  }));
+
+  // 3. WACHTEN - KLAAR VOOR ACTIE
+  const q = searchQuery.trim().toLowerCase();
+  const matchesSearch = l => !q || l.handle.toLowerCase().includes(q);
+  const klaarLeads = leads.filter(l => l.status === 'klaar' && matchesSearch(l)).sort(bySilence);
+  container.appendChild(buildSection('klaar', 'yellow', 'Wachten — klaar voor actie', klaarLeads.length, (body) => {
+    if (!klaarLeads.length) {
+      body.innerHTML = '<div class="empty-note">Niemand klaar voor actie.</div>';
+      return;
+    }
+    klaarLeads.forEach(l => {
+      const card = leadCard(l, {
+        buttons: `
+          <button class="lead-btn primary" data-a="followup">Followup gestuurd (klok resetten)</button>
+          <button class="lead-btn success" data-a="responded">Toch gereageerd</button>
+          <button class="lead-btn danger" data-a="archive">Naar archief</button>
+        `,
+        wire: (div, lead) => {
+          div.querySelector('[data-a="followup"]').onclick = () => {
+            lead.followupCount = (lead.followupCount || 0) + 1;
+            lead.lastActivityAt = nowTs();
+            lead.status = 'ongelezen';
+            logEvent('followup', lead.handle);
+            save(); render();
+          };
+          div.querySelector('[data-a="responded"]').onclick = () => moveTo(lead, 'in_gesprek', { lastActivityAt: nowTs(), turn: 'jou', everResponded: true });
+          div.querySelector('[data-a="archive"]').onclick = () => moveTo(lead, 'archief', { lastActivityAt: nowTs() });
+        }
+      });
+      body.appendChild(card);
+    });
+  }));
+
+  // 4. WACHTEN - NOG NIET GELEZEN (collapsed by default)
+  const ongelezenLeads = leads.filter(l => l.status === 'ongelezen' && matchesSearch(l)).sort(bySilence);
+  container.appendChild(buildSection('ongelezen', 'grey', 'Wachten — nog niet gelezen', ongelezenLeads.length, (body) => {
+    if (!ongelezenLeads.length) {
+      body.innerHTML = '<div class="empty-note">Niks openstaand.</div>';
+      return;
+    }
+    ongelezenLeads.forEach(l => {
+      const card = leadCard(l, {
+        buttons: `
+          ${l.read ? '' : '<button class="lead-btn" data-a="checked">Gelezen, nog geen reactie</button>'}
+          <button class="lead-btn success" data-a="responded">Toch gereageerd</button>
+          <button class="lead-btn danger" data-a="archive">Naar archief</button>
+        `,
+        wire: (div, lead) => {
+          const checkedBtn = div.querySelector('[data-a="checked"]');
+          if (checkedBtn) {
+            checkedBtn.onclick = () => {
+              lead.read = true;
+              lead.readAt = nowTs();
+              save(); render();
+              showToast('Gemarkeerd als gelezen');
+            };
+          }
+          div.querySelector('[data-a="responded"]').onclick = () => moveTo(lead, 'in_gesprek', { lastActivityAt: nowTs(), turn: 'jou', everResponded: true });
+          div.querySelector('[data-a="archive"]').onclick = () => moveTo(lead, 'archief', { lastActivityAt: nowTs() });
+        }
+      });
+      body.appendChild(card);
+    });
+  }));
+
+  // 5. ARCHIEF (collapsed by default)
+  const archiefLeads = leads.filter(l => l.status === 'archief').sort(bySilence);
+  container.appendChild(buildSection('archief', 'grey', 'Archief', archiefLeads.length, (body) => {
+    if (!archiefLeads.length) {
+      body.innerHTML = '<div class="empty-note">Archief is leeg.</div>';
+      return;
+    }
+    archiefLeads.forEach(l => {
+      const card = leadCard(l, {
+        buttons: `
+          <button class="lead-btn" data-a="restore">Terugzetten naar wachten</button>
+        `,
+        wire: (div, lead) => {
+          div.querySelector('[data-a="restore"]').onclick = () => moveTo(lead, 'ongelezen', { lastActivityAt: nowTs(), followupCount: 0, read: false, readAt: null });
+        }
+      });
+      body.appendChild(card);
+    });
+  }));
+}
+
+// Add-contact modal
+const overlay = document.getElementById('modalOverlay');
+document.getElementById('addBtn').onclick = () => { overlay.classList.add('show'); };
+document.getElementById('cancelBtn').onclick = () => { overlay.classList.remove('show'); };
+document.getElementById('confirmBtn').onclick = () => {
+  const handleInput = document.getElementById('newHandle');
+  const sourceInput = document.getElementById('newSource');
+  const handle = handleInput.value.trim().replace(/^@/, '');
+  if (!handle) { showToast('Vul een handle in'); return; }
+  leads.push({
+    id: 'l_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    handle,
+    source: sourceInput.value,
+    status: 'ongelezen',
+    lastActivityAt: nowTs(),
+    followupCount: 0,
+    everResponded: false,
+    turn: 'hen',
+    note: '',
+    read: false,
+    readAt: null
+  });
+  logEvent(sourceToLogType(sourceInput.value), handle);
+  handleInput.value = '';
+  save();
+  overlay.classList.remove('show');
+  render();
+  showToast('Toegevoegd');
+};
+
+document.getElementById('searchInput').addEventListener('input', (e) => {
+  searchQuery = e.target.value;
+  render();
+});
+
+document.getElementById('dayPrev').onclick = () => {
+  dayOffset++;
+  renderTodayPanel();
+};
+document.getElementById('dayNext').onclick = () => {
+  if (dayOffset > 0) dayOffset--;
+  renderTodayPanel();
+};
+document.getElementById('feedToggle').onclick = () => {
+  feedOpen = !feedOpen;
+  renderTodayPanel();
+};
+
+load();
+render();
+initFirebaseSync();
+// re-check auto transitions periodically while page open
+setInterval(render, 60000);
+</script>
+</body>
+</html>
